@@ -207,6 +207,80 @@ elif profile == "cliente":
             'android:label="Boersis Remote Desktop"'
         )
 
+elif profile == "cliente-libre":
+    # 1. Modo Solo Entrante (Soporte)
+    config_content = re.sub(
+        r'map_or\((true|false),\s*\|x\|\s*x\s*==\s*\("incoming"\)\)',
+        'map_or(true, |x| x == ("incoming"))',
+        config_content
+    )
+    # 2. Permitir cambiar contraseña permanente (is_disable_change_permanent_password = false)
+    config_content = re.sub(
+        r'(is_disable_change_permanent_password\(\)\s*->\s*bool\s*\{[\s\S]*?\.unwrap_or\()(true|false)\)',
+        r'\g<1>false)',
+        config_content
+    )
+    # 3. Bloquear cambio de ID (is_disable_change_id = true)
+    config_content = re.sub(
+        r'(is_disable_change_id\(\)\s*->\s*bool\s*\{[\s\S]*?\.unwrap_or\()(true|false)\)',
+        r'\g<1>true)',
+        config_content
+    )
+    # 4. Ajustar res.entry de disable-change-permanent-password a 'N'
+    config_content = config_content.replace(
+        'res.entry("disable-change-permanent-password".to_owned()).or_insert_with(|| "Y".to_owned());',
+        'res.entry("disable-change-permanent-password".to_owned()).or_insert_with(|| "N".to_owned());'
+    )
+    # 5. Ajustar get_option en config.rs
+    get_opt_cliente = (
+        'if k == "disable-change-permanent-password" || k == "disable-change-id" {\n'
+        '            return "Y".to_owned();\n'
+        '        }'
+    )
+    get_opt_operador = (
+        'if k == "disable-change-id" {\n'
+        '            return "Y".to_owned();\n'
+        '        }\n'
+        '        if k == "disable-change-permanent-password" {\n'
+        '            return "N".to_owned();\n'
+        '        }'
+    )
+    if get_opt_cliente in config_content:
+        config_content = config_content.replace(get_opt_cliente, get_opt_operador)
+
+    # 6. Ajustar get_builtin_option en src/common.rs
+    if common_content:
+        common_content = common_content.replace(
+            '"disable-change-permanent-password" => "Y".to_owned(),',
+            '"disable-change-permanent-password" => "N".to_owned(),'
+        )
+
+    # 7. Actualizar descripción en Runner.rc, Info.plist, rustdesk.desktop y AndroidManifest.xml
+    if runner_content:
+        runner_content = runner_content.replace(
+            'VALUE "FileDescription", "Boersis Remote Desktop" "\\0"',
+            'VALUE "FileDescription", "Boersis Remote Desktop - Soporte" "\\0"'
+        )
+        runner_content = runner_content.replace(
+            'VALUE "FileDescription", "Boersis Remote Desktop - Operador" "\\0"',
+            'VALUE "FileDescription", "Boersis Remote Desktop - Soporte" "\\0"'
+        )
+    if plist_content:
+        plist_content = plist_content.replace(
+            "<string>Boersis Remote Desktop - Operador</string>",
+            "<string>Boersis Remote Desktop</string>"
+        )
+    if desktop_content:
+        desktop_content = desktop_content.replace(
+            "Name=Boersis Remote Desktop - Operador",
+            "Name=Boersis Remote Desktop"
+        )
+    if manifest_content:
+        manifest_content = manifest_content.replace(
+            'android:label="Boersis Remote Desktop - Operador"',
+            'android:label="Boersis Remote Desktop"'
+        )
+
 with open(config_rs, "w", encoding="utf-8") as f:
     f.write(config_content)
 

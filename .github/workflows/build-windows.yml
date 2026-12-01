@@ -4,12 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       build-profile:
-        description: 'Version a compilar (cliente: solo entrante con PIN | operador: bidireccional completo)'
+        description: 'Version a compilar (cliente: solo entrante con PIN | cliente-libre: entrante con PIN y cambio de contraseña | operador: bidireccional completo)'
         required: true
         type: choice
         default: 'cliente'
         options:
           - cliente
+          - cliente-libre
           - operador
 
 permissions:
